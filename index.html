@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <title>State Space Visualizer</title>
+  <link rel="stylesheet" href="style.css?v=20250112">
+  <style>
+    body {
+      margin: 0;
+    }
+  </style>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.179.1/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.179.1/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+
+<body>
+  <div class="hud-panel">
+    <div class="folder-header">
+      Filters ▼
+    </div>
+    <div class="folder-content">
+
+      <label>
+        <span>Popular States</span>
+        <input type="checkbox" id="popularStatesToggle">
+      </label>
+      <div class="folder-content" id="popularStatesFolder">
+        <label class="checkbox-label">
+          <input type="checkbox" id="showStartingState">
+          <span>Starting State (All disks on left)</span>
+        </label>
+        <label class="checkbox-label">
+          <input type="checkbox" id="showEndingState">
+          <span>Ending State (All disks on right)</span>
+        </label>
+        <label class="checkbox-label">
+          <input type="checkbox" id="showMiddleStates">
+          <span>Middle States (Half disks moved)</span>
+        </label>
+      </div>
+
+      <label>
+        <span>Filter by state</span>
+        <input type="checkbox" id="stateFilterToggle">
+      </label>
+      <div class="folder-content" id="stateFilterFolder">
+        <div id="filter-hanoi-board">
+          <div class="tower" id="filter-tower-0">
+            <div class="tower-pole"></div>
+            <div class="tower-base"></div>
+            <div class="disks-container">
+              <div class="disk disk-7">7</div>
+              <div class="disk disk-6">6</div>
+              <div class="disk disk-5">5</div>
+              <div class="disk disk-4">4</div>
+              <div class="disk disk-3">3</div>
+              <div class="disk disk-2">2</div>
+              <div class="disk disk-1">1</div>
+            </div>
+          </div>
+          <div class="tower" id="filter-tower-1">
+            <div class="tower-pole"></div>
+            <div class="tower-base"></div>
+            <div class="disks-container"></div>
+          </div>
+          <div class="tower" id="filter-tower-2">
+            <div class="tower-pole"></div>
+            <div class="tower-base"></div>
+            <div class="disks-container"></div>
+          </div>
+        </div>
+      </div>
+      <button id="applyFiltersButton">Apply filters</button>
+    </div>
+  </div>
+
+
+  <div id="hanoi-board">
+    <div class="tower" id="tower-0">
+      <div class="tower-pole"></div>
+      <div class="tower-base"></div>
+      <div class="disks-container">
+        <div class="disk disk-7">7</div>
+        <div class="disk disk-6">6</div>
+        <div class="disk disk-5">5</div>
+        <div class="disk disk-4">4</div>
+        <div class="disk disk-3">3</div>
+        <div class="disk disk-2">2</div>
+        <div class="disk disk-1">1</div>
+      </div>
+    </div>
+    <div class="tower" id="tower-1">
+      <div class="tower-pole"></div>
+      <div class="tower-base"></div>
+      <div class="disks-container"></div>
+    </div>
+    <div class="tower" id="tower-2">
+      <div class="tower-pole"></div>
+      <div class="tower-base"></div>
+      <div class="disks-container"></div>
+    </div>
+  </div>
+
+  <div id="hud">
+    <div id="nodeCounter">States (Nodes) selected: 0</div>
+    <div id="edgeCounter">Moves (Edges) selected: 0</div>
+    <div id="inspectModeFlag">Inspect mode: off</div>
+    <div id="isolateModeFlag">Isolate mode: off</div>
+    <div id="colorModeLabel">Color mode: depth</div>
+  </div>
+
+  <!-- Welcome Modal -->
+  <div id="welcomeModal" class="modal-overlay">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Towers of Hanoi State Space Visualizer</h2>
+        <button id="closeWelcome" class="close-btn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <h3>Welcome!</h3>
+        <p>This interactive visualization explores the complete state space of the Towers of Hanoi puzzle with 7 disks.</p>
+        
+        <h4>What You'll See:</h4>
+        <ul>
+          <li><strong>Nodes (circles):</strong> Each represents a unique state of the puzzle</li>
+          <li><strong>Edges (lines):</strong> Show valid moves between states</li>
+          <li><strong>Colors:</strong> Indicate depth from the starting position</li>
+        </ul>
+        
+        <h4>How to Navigate:</h4>
+        <ul>
+          <li><strong>Mouse:</strong> Rotate, pan, and zoom to explore the graph</li>
+          <li><strong>Click nodes:</strong> Select states to see their details</li>
+          <li><strong>Filters:</strong> Use the panel in the top-left to filter by depth or state</li>
+          <li><strong>Help:</strong> Click the ? button for detailed controls</li>
+        </ul>
+        
+        <h4>Getting Started:</h4>
+        <p>Try zooming in and clicking on different nodes to see how the Towers of Hanoi state changes, or use the filters to explore specific patterns!</p>
+      </div>
+      <div class="modal-footer">
+        <button id="startExploring" class="primary-btn">Start Exploring</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Space Bar Suggestion Modal -->
+  <div id="spaceBarSuggestion" class="suggestion-modal">
+    <div class="suggestion-content">
+      <div class="suggestion-icon">💡</div>
+      <div class="suggestion-text">
+        <strong>Try the Space Bar!</strong><br>
+        Press <kbd>Space</kbd> to isolate selected nodes and see only the path to the goal state.
+      </div>
+      <button id="dismissSuggestion" class="dismiss-btn">Got it!</button>
+    </div>
+  </div>
+
+  <div id="helpPanel">
+    <button id="helpToggle">?</button>
+    <div id="helpContent">
+      <b>Navigation:</b><br>
+      - Left Click + drag: Click and drag to rotate the view<br>
+      - Right-click + drag: Pan the view<br>
+      - Mouse Wheel: Zoom in/out<br>
+      - Left click Node: Select the node<br>
+      - Space: Toggle Isolate mode (show only the selected nodes)<br>
+      - Esc: Clear selection<br>    
+      - I: Toggle Inspect mode (view node state without selecting)<br>
+      <br>
+      
+      <b>Towers of Hanoi:</b><br>
+      - Click towers to cycle through disk configurations<br>
+      - Empty tower = any disks allowed<br>
+      - Specific disks = exact match required<br>
+      - Goal: Move all disks to the rightmost tower<br>
+    </div>
+  </div>
+
+
+  <script type="module" src="./app.js?v=20250113"></script>
+
+</body>
+
+
+</html>
